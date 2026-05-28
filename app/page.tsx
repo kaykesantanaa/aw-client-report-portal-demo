@@ -18,6 +18,8 @@ import ReportActions from "@/components/ReportActions";
 const STORAGE_KEY = "aw-report-portal-demo:v1";
 const REPORT_PAGE_WIDTH = 760;
 
+type PreviewMode = "all" | "sacs" | "tcc";
+
 function emptyData(): ReportData {
   return {
     meta: { clientName: "", reportDate: "", client1Name: "", client2Name: "" },
@@ -41,6 +43,7 @@ export default function Home() {
   // Start from sample data; hydrate from localStorage after mount to avoid
   // SSR/client markup mismatches.
   const [data, setData] = useState<ReportData>(() => createSampleData());
+  const [previewMode, setPreviewMode] = useState<PreviewMode>("all");
   const hydrated = useRef(false);
 
   useEffect(() => {
@@ -97,7 +100,13 @@ export default function Home() {
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div
+          className={`grid grid-cols-1 gap-6 ${
+            previewMode === "all"
+              ? "lg:grid-cols-2"
+              : "lg:grid-cols-[1fr_1.7fr]"
+          }`}
+        >
           {/* Editing surface */}
           <div>
             <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
@@ -108,9 +117,12 @@ export default function Home() {
 
           {/* Live report previews */}
           <div>
-            <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
-              Report Preview
-            </h2>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">
+                Report Preview
+              </h2>
+              <PreviewModeSelector mode={previewMode} onChange={setPreviewMode} />
+            </div>
 
             {/* Business-rule reminder (on-screen; also printed in each report) */}
             <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
@@ -123,22 +135,26 @@ export default function Home() {
             </div>
 
             <div className="space-y-6">
-              <div>
-                <div className="mb-2 text-xs font-bold uppercase tracking-wide text-[#0f2942]">
-                  Page 1 — SACS
+              {previewMode !== "tcc" ? (
+                <div>
+                  <div className="mb-2 text-xs font-bold uppercase tracking-wide text-[#0f2942]">
+                    Page 1 — SACS
+                  </div>
+                  <ReportPreview>
+                    <SacsReport data={data} />
+                  </ReportPreview>
                 </div>
-                <ReportPreview>
-                  <SacsReport data={data} />
-                </ReportPreview>
-              </div>
-              <div>
-                <div className="mb-2 text-xs font-bold uppercase tracking-wide text-[#0f2942]">
-                  Page 2 — TCC
+              ) : null}
+              {previewMode !== "sacs" ? (
+                <div>
+                  <div className="mb-2 text-xs font-bold uppercase tracking-wide text-[#0f2942]">
+                    Page 2 — TCC
+                  </div>
+                  <ReportPreview>
+                    <TccReport data={data} />
+                  </ReportPreview>
                 </div>
-                <ReportPreview>
-                  <TccReport data={data} />
-                </ReportPreview>
-              </div>
+              ) : null}
             </div>
           </div>
         </div>
@@ -147,6 +163,51 @@ export default function Home() {
           Demo only · Fictional sample data · No data leaves your browser.
         </footer>
       </main>
+    </div>
+  );
+}
+
+/**
+ * Small segmented control to switch which report(s) the preview shows.
+ * Purely a screen-only view setting — it does not touch the data or the PDF.
+ */
+function PreviewModeSelector({
+  mode,
+  onChange,
+}: {
+  mode: PreviewMode;
+  onChange: (mode: PreviewMode) => void;
+}) {
+  const options: { value: PreviewMode; label: string }[] = [
+    { value: "all", label: "All" },
+    { value: "sacs", label: "SACS" },
+    { value: "tcc", label: "TCC" },
+  ];
+
+  return (
+    <div
+      role="group"
+      aria-label="Report preview mode"
+      className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-xs font-semibold shadow-sm"
+    >
+      {options.map((option) => {
+        const active = mode === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(option.value)}
+            className={`rounded-md px-3 py-1.5 transition-colors ${
+              active
+                ? "bg-[#0f2942] text-white"
+                : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

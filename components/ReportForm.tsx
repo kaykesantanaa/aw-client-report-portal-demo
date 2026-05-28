@@ -4,6 +4,7 @@
 // current ReportData and an onChange callback, and emits a fully updated copy
 // on every edit so the parent can persist + recompute in real time.
 
+import { useState } from "react";
 import type {
   AccountLine,
   LiabilityLine,
@@ -57,31 +58,70 @@ function TextInput({
   );
 }
 
+/**
+ * Numeric/currency/percentage input tuned for fast editing in the demo.
+ *
+ * Behavior:
+ *  - A value of 0 renders as an empty field (with a faint "0" placeholder)
+ *    instead of a literal "0" the user has to delete.
+ *  - Focusing selects the current text so it can be typed over immediately.
+ *  - Clearing the field stores 0 internally so calculations stay stable.
+ *  - Uses inputMode="decimal" + string parsing (not native type="number"), and
+ *    keeps a local draft string while editing so intermediate values like
+ *    "3." survive — decimal entry (e.g. interest rates) is not broken.
+ */
 function NumberInput({
   value,
   onChange,
-  step,
   prefix,
+  suffix,
+  wrapperClassName = "",
 }: {
   value: number;
   onChange: (v: number) => void;
-  step?: number;
   prefix?: string;
+  suffix?: string;
+  wrapperClassName?: string;
 }) {
+  // null = not editing -> derive display from the numeric value.
+  const [draft, setDraft] = useState<string | null>(null);
+  const display = draft !== null ? draft : value === 0 ? "" : String(value);
+
   return (
-    <div className="relative">
+    <div className={`relative ${wrapperClassName}`}>
       {prefix ? (
         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
           {prefix}
         </span>
       ) : null}
       <input
-        type="number"
-        step={step ?? 1}
-        className={`${inputClass} tabular-nums ${prefix ? "pl-7" : ""}`}
-        value={Number.isFinite(value) ? value : 0}
-        onChange={(e) => onChange(e.target.value === "" ? 0 : Number(e.target.value))}
+        type="text"
+        inputMode="decimal"
+        placeholder="0"
+        className={`${inputClass} tabular-nums ${prefix ? "pl-7" : ""} ${
+          suffix ? "pr-7" : ""
+        }`}
+        value={display}
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => {
+          const raw = e.target.value;
+          setDraft(raw);
+          if (raw.trim() === "") {
+            onChange(0);
+            return;
+          }
+          // Keep only digits and a decimal point, then parse. Invalid
+          // intermediate states leave the last good number untouched.
+          const parsed = Number(raw.replace(/[^0-9.]/g, ""));
+          if (Number.isFinite(parsed)) onChange(parsed);
+        }}
+        onBlur={() => setDraft(null)}
       />
+      {suffix ? (
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+          {suffix}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -149,21 +189,12 @@ function AccountLinesEditor({
             value={line.label}
             onChange={(e) => update(line.id, { label: e.target.value })}
           />
-          <div className="relative w-40">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-              $
-            </span>
-            <input
-              type="number"
-              className={`${inputClass} pl-7 tabular-nums`}
-              value={Number.isFinite(line.balance) ? line.balance : 0}
-              onChange={(e) =>
-                update(line.id, {
-                  balance: e.target.value === "" ? 0 : Number(e.target.value),
-                })
-              }
-            />
-          </div>
+          <NumberInput
+            prefix="$"
+            wrapperClassName="w-40"
+            value={line.balance}
+            onChange={(v) => update(line.id, { balance: v })}
+          />
           <button
             type="button"
             onClick={() => remove(line.id)}
@@ -212,38 +243,18 @@ function LiabilitiesEditor({
             value={line.label}
             onChange={(e) => update(line.id, { label: e.target.value })}
           />
-          <div className="relative w-24">
-            <input
-              type="number"
-              step={0.01}
-              className={`${inputClass} pr-6 tabular-nums`}
-              value={Number.isFinite(line.interestRate) ? line.interestRate : 0}
-              onChange={(e) =>
-                update(line.id, {
-                  interestRate:
-                    e.target.value === "" ? 0 : Number(e.target.value),
-                })
-              }
-            />
-            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-              %
-            </span>
-          </div>
-          <div className="relative w-36">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-              $
-            </span>
-            <input
-              type="number"
-              className={`${inputClass} pl-7 tabular-nums`}
-              value={Number.isFinite(line.balance) ? line.balance : 0}
-              onChange={(e) =>
-                update(line.id, {
-                  balance: e.target.value === "" ? 0 : Number(e.target.value),
-                })
-              }
-            />
-          </div>
+          <NumberInput
+            suffix="%"
+            wrapperClassName="w-24"
+            value={line.interestRate}
+            onChange={(v) => update(line.id, { interestRate: v })}
+          />
+          <NumberInput
+            prefix="$"
+            wrapperClassName="w-36"
+            value={line.balance}
+            onChange={(v) => update(line.id, { balance: v })}
+          />
           <button
             type="button"
             onClick={() => remove(line.id)}
@@ -401,29 +412,13 @@ export default function ReportForm({ data, onChange }: ReportFormProps) {
               }
               placeholder="Property address"
             />
-            <div className="relative">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-                $
-              </span>
-              <input
-                type="number"
-                className={`${inputClass} pl-7 tabular-nums`}
-                value={
-                  Number.isFinite(data.tcc.trust.value)
-                    ? data.tcc.trust.value
-                    : 0
-                }
-                onChange={(e) =>
-                  setTcc({
-                    trust: {
-                      ...data.tcc.trust,
-                      value:
-                        e.target.value === "" ? 0 : Number(e.target.value),
-                    },
-                  })
-                }
-              />
-            </div>
+            <NumberInput
+              prefix="$"
+              value={data.tcc.trust.value}
+              onChange={(v) =>
+                setTcc({ trust: { ...data.tcc.trust, value: v } })
+              }
+            />
           </div>
         </div>
 

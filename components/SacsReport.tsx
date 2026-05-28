@@ -1,30 +1,132 @@
 // SACS report page shown in the live on-screen preview.
-// PDF export is generated directly from ReportData in lib/pdf.
+// Its visual structure mirrors the exported PDF (see lib/pdf.ts drawSacsPage),
+// but it is driven entirely by the live `data` prop so it stays dynamic.
+// PDF export is generated directly from ReportData in lib/pdf — not from this.
 
 import type { ReportData } from "@/types/report";
 import { calculateSacs, formatCurrency } from "@/lib/calculations";
 
+// Palette mirrors the PDF constants exactly so screen and export match.
 const NAVY = "#0f2942";
 const SLATE = "#475569";
+const LIGHT_SLATE = "#94a3b8";
 const BORDER = "#e2e8f0";
+const NOTE_RULE = "#cbd5e1";
+const PANEL_BG = "#f8fafc";
 const POSITIVE = "#15803d";
 const NEGATIVE = "#b91c1c";
-const PANEL_BG = "#f8fafc";
+const BLUE = "#2563eb";
+const GREEN_FILL = "#f0fdf4";
+const RED_FILL = "#fef2f2";
+const BLUE_FILL = "#eff6ff";
 
 interface SacsReportProps {
   data: ReportData;
 }
 
-function StatRow({
+function SectionTitle({ title }: { title: string }) {
+  return (
+    <div style={{ marginBottom: 10 }}>
+      <div
+        style={{
+          fontSize: 13,
+          fontWeight: 800,
+          textTransform: "uppercase",
+          letterSpacing: 0.3,
+          color: NAVY,
+        }}
+      >
+        {title}
+      </div>
+      <div style={{ height: 1, backgroundColor: BORDER, marginTop: 3 }} />
+    </div>
+  );
+}
+
+function SnapshotCard({
+  label,
+  value,
+  accent,
+  fill,
+}: {
+  label: string;
+  value: string;
+  accent: string;
+  fill: string;
+}) {
+  return (
+    <div
+      style={{
+        flex: "1 1 0",
+        minWidth: 0,
+        backgroundColor: fill,
+        border: `1px solid ${BORDER}`,
+        borderRadius: 6,
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
+      <div style={{ height: 4, backgroundColor: accent }} />
+      <div
+        style={{
+          padding: "10px 12px 12px",
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+          flex: 1,
+        }}
+      >
+        <span style={{ fontSize: 11, fontWeight: 700, color: SLATE }}>
+          {label}
+        </span>
+        <span
+          style={{
+            fontSize: 18,
+            fontWeight: 800,
+            color: accent,
+            marginTop: "auto",
+            textAlign: "right",
+            overflowWrap: "anywhere",
+          }}
+        >
+          {value}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function Connector() {
+  return (
+    <div
+      style={{
+        flex: "0 0 22px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: LIGHT_SLATE,
+        fontSize: 16,
+        fontWeight: 700,
+      }}
+    >
+      →
+    </div>
+  );
+}
+
+function ValueRow({
   label,
   value,
   color,
   emphasize,
+  topRule,
 }: {
   label: string;
   value: string;
   color?: string;
   emphasize?: boolean;
+  topRule?: boolean;
 }) {
   return (
     <div
@@ -34,18 +136,17 @@ function StatRow({
         alignItems: "baseline",
         gap: 16,
         flexWrap: "wrap",
-        padding: emphasize ? "12px 14px" : "12px 0",
-        marginTop: emphasize ? 6 : 0,
-        backgroundColor: emphasize ? PANEL_BG : "transparent",
-        borderRadius: emphasize ? 8 : 0,
-        borderBottom: emphasize ? "none" : `1px solid ${BORDER}`,
+        paddingTop: topRule ? 10 : 9,
+        paddingBottom: 9,
+        borderTop: topRule ? `2px solid ${NAVY}` : "none",
+        borderBottom: `1px solid ${BORDER}`,
       }}
     >
       <span
         style={{
-          fontSize: 14,
+          fontSize: emphasize ? 14 : 13.5,
+          fontWeight: emphasize ? 700 : 400,
           color: SLATE,
-          fontWeight: emphasize ? 700 : 500,
           minWidth: 0,
           overflowWrap: "anywhere",
         }}
@@ -54,17 +155,41 @@ function StatRow({
       </span>
       <span
         style={{
-          fontSize: emphasize ? 22 : 16,
+          fontSize: emphasize ? 20 : 14,
           fontWeight: 700,
           color: color ?? NAVY,
           marginLeft: "auto",
-          maxWidth: "100%",
           textAlign: "right",
           overflowWrap: "anywhere",
         }}
       >
         {value}
       </span>
+    </div>
+  );
+}
+
+function CalculationNotes({ text }: { text: string }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        backgroundColor: PANEL_BG,
+        border: `1px solid ${NOTE_RULE}`,
+        borderRadius: 6,
+        overflow: "hidden",
+        marginTop: 24,
+      }}
+    >
+      <div style={{ flex: "none", width: 4, backgroundColor: NAVY }} />
+      <div style={{ padding: "12px 14px" }}>
+        <div
+          style={{ fontSize: 12.5, fontWeight: 800, color: NAVY, marginBottom: 5 }}
+        >
+          Calculation Notes
+        </div>
+        <div style={{ fontSize: 12, lineHeight: 1.5, color: SLATE }}>{text}</div>
+      </div>
     </div>
   );
 }
@@ -114,82 +239,85 @@ export default function SacsReport({ data }: SacsReportProps) {
         </div>
       </div>
 
-      {/* Cash flow */}
-      <div style={{ marginBottom: 28 }}>
-        <div
-          style={{
-            fontSize: 15,
-            fontWeight: 800,
-            textTransform: "uppercase",
-            letterSpacing: 0.3,
-            color: NAVY,
-            marginBottom: 6,
-          }}
-        >
-          Monthly Cash Flow
-        </div>
-        <StatRow
+      {/* Cash-Flow Snapshot — four connected cards */}
+      <SectionTitle title="Cash-Flow Snapshot" />
+      <div
+        style={{
+          display: "flex",
+          alignItems: "stretch",
+          marginBottom: 26,
+        }}
+      >
+        <SnapshotCard
+          label="Monthly Inflow"
+          value={formatCurrency(sacs.monthlyInflow)}
+          accent={POSITIVE}
+          fill={GREEN_FILL}
+        />
+        <Connector />
+        <SnapshotCard
+          label="Monthly Outflow"
+          value={formatCurrency(sacs.monthlyOutflow)}
+          accent={NEGATIVE}
+          fill={RED_FILL}
+        />
+        <Connector />
+        <SnapshotCard
+          label="Monthly Excess"
+          value={formatCurrency(excess)}
+          accent={NAVY}
+          fill={BLUE_FILL}
+        />
+        <Connector />
+        <SnapshotCard
+          label="Private Reserve"
+          value={formatCurrency(sacs.privateReserveBalance)}
+          accent={BLUE}
+          fill={BLUE_FILL}
+        />
+      </div>
+
+      {/* Monthly Cash Flow details */}
+      <div style={{ marginBottom: 26 }}>
+        <SectionTitle title="Monthly Cash Flow" />
+        <ValueRow
           label="Monthly Inflow"
           value={formatCurrency(sacs.monthlyInflow)}
         />
-        <StatRow
+        <ValueRow
           label="Monthly Outflow"
           value={formatCurrency(sacs.monthlyOutflow)}
         />
-        <StatRow
+        <ValueRow
           label="Monthly Excess (Inflow − Outflow)"
           value={formatCurrency(excess)}
           color={excess >= 0 ? POSITIVE : NEGATIVE}
           emphasize
+          topRule
         />
       </div>
 
-      {/* Private reserve */}
+      {/* Private Reserve details */}
       <div>
-        <div
-          style={{
-            fontSize: 15,
-            fontWeight: 800,
-            textTransform: "uppercase",
-            letterSpacing: 0.3,
-            color: NAVY,
-            marginBottom: 6,
-          }}
-        >
-          Private Reserve
-        </div>
-        <StatRow
+        <SectionTitle title="Private Reserve" />
+        <ValueRow
           label="Private Reserve Balance"
           value={formatCurrency(sacs.privateReserveBalance)}
         />
-        <StatRow
+        <ValueRow
           label="Private Reserve Target"
           value={formatCurrency(sacs.privateReserveTarget)}
         />
-        <StatRow
+        <ValueRow
           label={reserveSurplus >= 0 ? "Surplus vs. Target" : "Shortfall vs. Target"}
           value={formatCurrency(reserveSurplus)}
           color={reserveSurplus >= 0 ? POSITIVE : NEGATIVE}
           emphasize
+          topRule
         />
       </div>
 
-      {/* Footnote panel */}
-      <div
-        style={{
-          marginTop: 32,
-          backgroundColor: PANEL_BG,
-          border: `1px solid ${BORDER}`,
-          borderRadius: 8,
-          padding: 16,
-          fontSize: 12,
-          color: SLATE,
-        }}
-      >
-        This Simple Automated Cash Flow System (SACS) reflects manually entered
-        quarterly figures. Excess cash flow represents funds available after
-        covering monthly outflows and is a primary driver of savings capacity.
-      </div>
+      <CalculationNotes text="How cash flow is calculated: Monthly Excess equals Monthly Inflow minus Monthly Outflow. Private Reserve surplus or shortfall compares the current reserve balance against the target." />
     </div>
   );
 }
