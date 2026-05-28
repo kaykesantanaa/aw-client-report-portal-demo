@@ -12,12 +12,8 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+/* This demo uses an explicit light slate/navy palette throughout, so we do
+   not auto-flip to dark mode based on the OS preference. */
 
 body {
   background: var(--background);
