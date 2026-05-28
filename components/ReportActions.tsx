@@ -7,18 +7,10 @@ import { useState } from "react";
 import { generateReportPdf } from "@/lib/pdf";
 import type { ReportData } from "@/types/report";
 
-const PDF_CAPTURE_CLASS = "report-pdf-capture";
-
 interface ReportActionsProps {
   data: ReportData;
   onLoadSample: () => void;
   onClear: () => void;
-}
-
-function waitForLayoutFrame(): Promise<void> {
-  return new Promise((resolve) => {
-    requestAnimationFrame(() => resolve());
-  });
 }
 
 export default function ReportActions({
@@ -37,16 +29,10 @@ export default function ReportActions({
         (data.meta.clientName || "AW-Client-Report")
           .replace(/[^a-z0-9]+/gi, "-")
           .replace(/^-+|-+$/g, "") || "AW-Client-Report";
-      document.documentElement.classList.add(PDF_CAPTURE_CLASS);
-      await waitForLayoutFrame();
-      await generateReportPdf(
-        [{ elementId: "sacs-report" }, { elementId: "tcc-report" }],
-        `${safeName}-Report.pdf`
-      );
+      generateReportPdf(data, `${safeName}-Report.pdf`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "PDF generation failed.");
     } finally {
-      document.documentElement.classList.remove(PDF_CAPTURE_CLASS);
       setGenerating(false);
     }
   }

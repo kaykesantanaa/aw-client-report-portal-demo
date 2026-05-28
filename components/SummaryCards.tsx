@@ -29,10 +29,10 @@ function Card({
   };
   const cardBg =
     tone === "accent"
-      ? "bg-[#0f2942] border-[#0f2942]"
+      ? "border-[#0f2942] bg-[#0f2942] shadow-md shadow-slate-300/60"
       : "bg-white border-slate-200";
-  const labelColor = tone === "accent" ? "text-slate-300" : "text-slate-500";
-  const subColor = tone === "accent" ? "text-slate-300" : "text-slate-400";
+  const labelColor = tone === "accent" ? "text-white/80" : "text-slate-500";
+  const subColor = tone === "accent" ? "text-white/70" : "text-slate-400";
 
   return (
     <div className={`rounded-xl border ${cardBg} p-4 shadow-sm`}>

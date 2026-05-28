@@ -153,8 +153,8 @@ export default function Home() {
 
 /**
  * Wraps a fixed-width report page and scales it down for screen preview only.
- * The PDF capture path temporarily disables this scaling before html2canvas
- * runs, so the printable report still renders at its full 760px width.
+ * PDF generation is now drawn directly from ReportData, so this screen-only
+ * scaling does not affect the exported document.
  */
 function ReportPreview({ children }: { children: React.ReactNode }) {
   const frameRef = useRef<HTMLDivElement>(null);

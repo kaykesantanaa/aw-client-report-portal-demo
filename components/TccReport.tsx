@@ -1,5 +1,5 @@
-// TCC report page — the printable artifact for PDF page 2.
-// Inline hex styling (same rationale as SacsReport) for html2canvas capture.
+// TCC report page shown in the live on-screen preview.
+// PDF export is generated directly from ReportData in lib/pdf.
 //
 // Business rules made visible here:
 //  - Trust / Home value is shown separately and is NOT part of the
@@ -242,7 +242,7 @@ export default function TccReport({ data }: TccReportProps) {
           backgroundColor: HEADER_BG,
           color: "#ffffff",
           borderRadius: 8,
-          padding: "18px 24px",
+          padding: "20px 24px",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
@@ -250,6 +250,7 @@ export default function TccReport({ data }: TccReportProps) {
           flexWrap: "wrap",
           marginTop: 8,
           marginBottom: 22,
+          borderLeft: "6px solid #2563eb",
         }}
       >
         <div style={{ flex: "1 1 260px", minWidth: 0 }}>

@@ -1,6 +1,5 @@
-// SACS report page — the printable artifact for PDF page 1.
-// Styled with INLINE HEX colors (not Tailwind utilities) so html2canvas can
-// capture it without choking on Tailwind v4's oklch() colors.
+// SACS report page shown in the live on-screen preview.
+// PDF export is generated directly from ReportData in lib/pdf.
 
 import type { ReportData } from "@/types/report";
 import { calculateSacs, formatCurrency } from "@/lib/calculations";
