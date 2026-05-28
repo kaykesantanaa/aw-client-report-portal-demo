@@ -10,39 +10,64 @@ interface SummaryCardsProps {
   data: ReportData;
 }
 
+// Accent palette mirrors the report/PDF colors.
+const NAVY = "#0f2942";
+const GREEN = "#15803d";
+const BLUE = "#2563eb";
+const RED = "#b91c1c";
+
 function Card({
   label,
   value,
   sub,
-  tone = "neutral",
+  accent,
+  valueColor,
+  dark = false,
 }: {
   label: string;
   value: string;
   sub?: string;
-  tone?: "neutral" | "positive" | "negative" | "accent";
+  accent: string;
+  /** Value text color for light cards; ignored on the dark card (always white). */
+  valueColor?: string;
+  dark?: boolean;
 }) {
-  const toneClasses: Record<string, string> = {
-    neutral: "text-slate-900",
-    positive: "text-green-700",
-    negative: "text-red-700",
-    accent: "text-white",
-  };
-  const cardBg =
-    tone === "accent"
-      ? "border-[#0f2942] bg-[#0f2942] shadow-md shadow-slate-300/60"
-      : "bg-white border-slate-200";
-  const labelColor = tone === "accent" ? "text-white/80" : "text-slate-500";
-  const subColor = tone === "accent" ? "text-white/70" : "text-slate-400";
-
   return (
-    <div className={`rounded-xl border ${cardBg} p-4 shadow-sm`}>
-      <div className={`text-xs font-semibold uppercase tracking-wide ${labelColor}`}>
+    <div
+      className={`relative overflow-hidden rounded-xl p-4 pl-5 ${
+        dark
+          ? "bg-[#0f2942] shadow-md ring-1 ring-[#0f2942]"
+          : "border border-slate-300 bg-white shadow-sm"
+      }`}
+    >
+      {/* Left accent bar */}
+      <div
+        className="absolute inset-y-0 left-0 w-1.5"
+        style={{ backgroundColor: accent }}
+        aria-hidden
+      />
+      <div
+        className={`text-xs font-semibold uppercase tracking-wide ${
+          dark ? "text-slate-100" : "text-slate-800"
+        }`}
+      >
         {label}
       </div>
-      <div className={`mt-1 text-2xl font-bold tabular-nums ${toneClasses[tone]}`}>
+      <div
+        className="mt-1 text-2xl font-bold tabular-nums"
+        style={{ color: dark ? "#ffffff" : valueColor ?? accent }}
+      >
         {value}
       </div>
-      {sub ? <div className={`mt-0.5 text-xs ${subColor}`}>{sub}</div> : null}
+      {sub ? (
+        <div
+          className={`mt-1 text-xs font-medium ${
+            dark ? "text-slate-200" : "text-slate-700"
+          }`}
+        >
+          {sub}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -57,13 +82,16 @@ export default function SummaryCards({ data }: SummaryCardsProps) {
         label="Monthly Excess"
         value={formatCurrency(sacs.excess)}
         sub="Inflow − Outflow"
-        tone={sacs.excess >= 0 ? "positive" : "negative"}
+        accent={GREEN}
+        // Sign-aware: green when positive/zero, red when negative.
+        valueColor={sacs.excess < 0 ? RED : GREEN}
       />
       <Card
         label="Grand Total Net Worth"
         value={formatCurrency(tcc.grandTotalNetWorth)}
         sub="Incl. trust/home"
-        tone="accent"
+        accent={BLUE}
+        dark
       />
       <Card
         label="Total Retirement"
@@ -71,12 +99,15 @@ export default function SummaryCards({ data }: SummaryCardsProps) {
           tcc.client1RetirementTotal + tcc.client2RetirementTotal
         )}
         sub="Client 1 + Client 2"
+        accent={BLUE}
+        valueColor={NAVY}
       />
       <Card
         label="Total Liabilities"
         value={formatCurrency(tcc.liabilitiesTotal)}
         sub="Not subtracted from net worth"
-        tone={tcc.liabilitiesTotal > 0 ? "negative" : "neutral"}
+        accent={RED}
+        valueColor={RED}
       />
     </div>
   );

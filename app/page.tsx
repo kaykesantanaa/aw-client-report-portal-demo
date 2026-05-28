@@ -73,15 +73,28 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">
       {/* Top bar */}
-      <header className="border-b border-slate-200 bg-[#0f2942] text-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-1 px-6 py-5">
-          <h1 className="text-xl font-bold tracking-tight">
-            AW Client Report Portal — Demo
-          </h1>
-          <p className="text-sm text-slate-300">
-            Manual quarterly entry → automatic SACS / TCC calculations → report
-            preview → downloadable PDF.
-          </p>
+      <header className="border-b border-[#1b3a5b] bg-gradient-to-r from-[#0b1f33] to-[#163a5f] text-white shadow-sm">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            {/* Monogram mark */}
+            <div className="mt-0.5 flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-white/10 text-sm font-bold tracking-tight text-white ring-1 ring-white/15">
+              AW
+            </div>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight">
+                AW Client Report Portal{" "}
+                <span className="font-medium text-slate-300">— Demo</span>
+              </h1>
+              <p className="mt-1 text-sm text-slate-300">
+                Manual quarterly entry → automatic SACS / TCC calculations →
+                report preview → downloadable PDF.
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex flex-none items-center gap-1.5 self-start rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-slate-100 ring-1 ring-white/15 sm:self-center">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
+            2-hour technical assessment demo
+          </span>
         </div>
       </header>
 
@@ -112,7 +125,7 @@ export default function Home() {
             <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
               Data Entry
             </h2>
-            <ReportForm data={data} onChange={setData} />
+            <ReportForm data={data} onChange={setData} mode={previewMode} />
           </div>
 
           {/* Live report previews */}

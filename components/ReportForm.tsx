@@ -11,9 +11,18 @@ import type {
   ReportData,
 } from "@/types/report";
 
+/** Which report the user is focused on; controls section visibility only. */
+export type ReportMode = "all" | "sacs" | "tcc";
+
 interface ReportFormProps {
   data: ReportData;
   onChange: (next: ReportData) => void;
+  /**
+   * Filters which sections are shown. Hidden sections keep their state — this
+   * is purely a visibility/UX filter, so the preview and PDF still use the
+   * full report data.
+   */
+  mode: ReportMode;
 }
 
 /* ----------------------------- small inputs ----------------------------- */
@@ -278,7 +287,9 @@ function LiabilitiesEditor({
 
 /* -------------------------------- form ---------------------------------- */
 
-export default function ReportForm({ data, onChange }: ReportFormProps) {
+export default function ReportForm({ data, onChange, mode }: ReportFormProps) {
+  const showSacs = mode !== "tcc";
+  const showTcc = mode !== "sacs";
   const setMeta = (patch: Partial<ReportData["meta"]>) =>
     onChange({ ...data, meta: { ...data.meta, ...patch } });
   const setSacs = (patch: Partial<ReportData["sacs"]>) =>
@@ -325,7 +336,8 @@ export default function ReportForm({ data, onChange }: ReportFormProps) {
         </div>
       </SectionCard>
 
-      {/* 2 — SACS cash flow */}
+      {/* 2 — SACS cash flow (hidden in TCC-only mode) */}
+      {showSacs ? (
       <SectionCard
         step={2}
         title="SACS — Cash Flow Inputs"
@@ -362,10 +374,12 @@ export default function ReportForm({ data, onChange }: ReportFormProps) {
           </Field>
         </div>
       </SectionCard>
+      ) : null}
 
-      {/* 3 — TCC asset accounts */}
+      {/* 3 — TCC asset accounts (hidden in SACS-only mode) */}
+      {showTcc ? (
       <SectionCard
-        step={3}
+        step={mode === "tcc" ? 2 : 3}
         title="TCC — Asset Accounts"
         description="Total Client Chart: retirement and non-retirement balances."
       >
@@ -393,10 +407,12 @@ export default function ReportForm({ data, onChange }: ReportFormProps) {
           />
         </Field>
       </SectionCard>
+      ) : null}
 
-      {/* 4 — Trust & liabilities (tracked separately from the totals above) */}
+      {/* 4 — Trust & liabilities (hidden in SACS-only mode) */}
+      {showTcc ? (
       <SectionCard
-        step={4}
+        step={mode === "tcc" ? 3 : 4}
         title="Trust & Liabilities"
         description="Tracked separately: trust/home is excluded from the Non-Retirement total (but included in net worth); liabilities are never subtracted from net worth."
       >
@@ -429,6 +445,7 @@ export default function ReportForm({ data, onChange }: ReportFormProps) {
           />
         </Field>
       </SectionCard>
+      ) : null}
     </div>
   );
 }
